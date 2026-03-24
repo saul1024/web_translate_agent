@@ -1,0 +1,716 @@
+/* Web Translate Agent - 注入页面的样式 */
+
+/* ─── 沉浸式翻译样式 ─── */
+.wta-translation {
+  display: block;
+  color: #7c8aaa;
+  font-size: 0.92em;
+  line-height: 1.5;
+  margin-top: 2px;
+  border-left: 2px solid rgba(100, 140, 220, 0.3);
+  padding-left: 6px;
+  transition: opacity 0.2s;
+}
+
+.wta-translation:hover {
+  color: #5a6a8a;
+}
+
+.wta-translated-block {
+  position: relative;
+}
+
+/* ─── 仅译文模式的替换元素 ─── */
+.wta-trans {
+  display: inline;
+}
+
+/* ─── 划词翻译弹窗 ─── */
+.wta-selection-popup {
+  position: fixed;
+  z-index: 2147483647;
+  max-width: 380px;
+  min-width: 200px;
+  background: #1a1d23;
+  color: #e0e4ec;
+  border-radius: 10px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.06);
+  padding: 12px 16px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  animation: wta-popup-in 0.15s ease-out;
+  backdrop-filter: blur(12px);
+}
+
+.wta-selection-popup .wta-source {
+  color: #8a90a0;
+  font-size: 12px;
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.wta-selection-popup .wta-result {
+  color: #e8ecf4;
+  font-size: 14px;
+}
+
+.wta-selection-popup .wta-engine {
+  color: #5a6478;
+  font-size: 11px;
+  margin-top: 8px;
+  text-align: right;
+}
+
+.wta-selection-popup .wta-loading {
+  color: #6a7088;
+  font-style: italic;
+}
+
+.wta-selection-popup .wta-error {
+  color: #e07070;
+}
+
+@keyframes wta-popup-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ─── 翻译触发按钮 ─── */
+.wta-trigger-btn {
+  position: fixed;
+  z-index: 2147483646;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid rgba(0,0,0,0.06);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  transition: all 0.15s;
+  animation: wta-popup-in 0.1s ease-out;
+}
+
+.wta-trigger-btn:hover {
+  background: #f0f0ff;
+  transform: scale(1.08);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+}
+
+.wta-trigger-btn svg {
+  width: 16px;
+  height: 16px;
+  stroke: #6c5ce7;
+  fill: none;
+}
+
+/* ─── 悬浮翻译按钮 (FAB) ─── */
+.wta-fab {
+  position: fixed;
+  right: 16px;
+  bottom: 100px;
+  z-index: 2147483640;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  animation: wta-fab-in 0.3s ease-out;
+}
+
+/* 子按钮容器 — 默认收起 */
+.wta-fab-items {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height 0.25s ease, opacity 0.2s ease, margin 0.25s ease;
+  margin-bottom: 0;
+}
+
+/* 鼠标悬停时展开子按钮 */
+.wta-fab:hover .wta-fab-items {
+  max-height: 200px;
+  opacity: 1;
+  margin-bottom: 6px;
+}
+
+/* 子按钮 */
+.wta-fab-sub {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #ffffff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.1), 0 0 0 1px rgba(0,0,0,0.04);
+  transition: all 0.15s ease;
+  position: relative;
+}
+
+.wta-fab-sub:hover {
+  background: #f0f2ff;
+  transform: scale(1.06);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+}
+
+.wta-fab-sub:active {
+  transform: scale(0.95);
+}
+
+.wta-fab-sub svg {
+  width: 18px;
+  height: 18px;
+  stroke: #6c5ce7;
+  fill: none;
+}
+
+/* 子按钮 tooltip */
+.wta-fab-sub::before {
+  content: attr(title);
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  background: #2a2d35;
+  color: #e0e4ec;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.wta-fab-sub:hover::before {
+  opacity: 1;
+}
+
+/* 主按钮 */
+.wta-fab-main {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #4a6cf7, #6c5ce7);
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(74, 108, 247, 0.35), 0 0 0 1px rgba(255,255,255,0.1) inset;
+  transition: all 0.2s ease;
+  user-select: none;
+  position: relative;
+}
+
+.wta-fab-main:hover {
+  transform: scale(1.08);
+  box-shadow: 0 6px 24px rgba(74, 108, 247, 0.5), 0 0 0 1px rgba(255,255,255,0.15) inset;
+}
+
+.wta-fab-main:active {
+  transform: scale(0.96);
+}
+
+.wta-fab-main svg {
+  width: 20px;
+  height: 20px;
+  stroke: white;
+  fill: none;
+}
+
+/* 主按钮 tooltip */
+.wta-fab-main::before {
+  content: attr(title);
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  background: #2a2d35;
+  color: #e0e4ec;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.wta-fab-main:hover::before {
+  opacity: 1;
+}
+
+/* 翻译激活状态 */
+.wta-fab-main.wta-fab-active {
+  background: linear-gradient(135deg, #5a9a6a, #48a05a);
+  box-shadow: 0 4px 16px rgba(72, 160, 90, 0.35), 0 0 0 1px rgba(255,255,255,0.1) inset;
+}
+
+/* 翻译中状态 */
+.wta-fab-main.wta-fab-loading {
+  background: linear-gradient(135deg, #e8a040, #d08030);
+  box-shadow: 0 4px 16px rgba(232, 160, 64, 0.35);
+  animation: wta-fab-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes wta-fab-in {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes wta-fab-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.85; transform: scale(0.95); }
+}
+
+/* ─── 快捷翻译面板（Trancy 风格） ─── */
+.wta-quick-panel {
+  position: fixed;
+  z-index: 2147483645;
+  width: 520px;
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.04);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif;
+  animation: wta-panel-in 0.2s ease-out;
+  overflow: hidden;
+}
+
+@keyframes wta-panel-in {
+  from { opacity: 0; transform: translateX(12px) scale(0.97); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+/* 语言栏 */
+.wta-qp-lang-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid #f0f0f4;
+}
+
+.wta-qp-lang-select {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.wta-qp-lang-select svg {
+  stroke: #888;
+  fill: none;
+  flex-shrink: 0;
+}
+
+.wta-qp-lang-select select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%23999'/%3E%3C/svg%3E") no-repeat right center;
+  border: none;
+  padding: 4px 16px 4px 2px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #444;
+  cursor: pointer;
+  outline: none;
+  font-family: inherit;
+}
+
+.wta-qp-swap {
+  background: none;
+  border: 1px solid #e0e0e6;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #888;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.wta-qp-swap:hover {
+  background: #f0f0ff;
+  border-color: #c0c0e0;
+  color: #6c5ce7;
+}
+
+.wta-qp-swap svg { stroke: currentColor; }
+
+/* 主体 — 左右分栏 */
+.wta-qp-body {
+  display: flex;
+  min-height: 160px;
+}
+
+.wta-qp-side {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.wta-qp-left {
+  background: #f8f6ff;
+}
+
+.wta-qp-divider {
+  width: 1px;
+  background: #f0f0f4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.wta-qp-go {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6c5ce7, #4a6cf7);
+  border: 2px solid #fff;
+  box-shadow: 0 2px 8px rgba(74, 108, 247, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: white;
+  z-index: 1;
+}
+
+.wta-qp-go:hover {
+  transform: scale(1.1);
+  box-shadow: 0 4px 14px rgba(74, 108, 247, 0.4);
+}
+
+.wta-qp-go svg { stroke: white; }
+
+/* 输入框 */
+.wta-qp-input {
+  width: 100%;
+  height: 100%;
+  min-height: 140px;
+  background: transparent;
+  border: none;
+  color: #333;
+  padding: 16px 18px;
+  font-size: 14px;
+  line-height: 1.7;
+  resize: none;
+  outline: none;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.wta-qp-input::placeholder { color: #b0b4c0; }
+
+/* 输出区 */
+.wta-qp-output {
+  padding: 16px 18px;
+  min-height: 140px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #333;
+  white-space: pre-wrap;
+  overflow-y: auto;
+  max-height: 240px;
+}
+
+.wta-qp-output:empty::before {
+  content: 'Translation';
+  color: #c0c4d0;
+}
+
+.wta-qp-output.loading { color: #a0a4b0; font-style: italic; }
+.wta-qp-output.error { color: #e05050; }
+
+/* 底部栏 */
+.wta-qp-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  border-top: 1px solid #f0f0f4;
+  background: #fafafe;
+}
+
+.wta-qp-bottom-left {
+  display: flex;
+  align-items: center;
+}
+
+.wta-qp-engine-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%23bbb'/%3E%3C/svg%3E") no-repeat right 4px center;
+  border: 1px solid #eee;
+  border-radius: 6px;
+  padding: 4px 20px 4px 8px;
+  font-size: 11px;
+  color: #888;
+  cursor: pointer;
+  outline: none;
+  font-family: inherit;
+  transition: border-color 0.15s;
+}
+
+.wta-qp-engine-select:hover { border-color: #ccc; }
+.wta-qp-engine-select:focus { border-color: #6c5ce7; }
+
+.wta-qp-bottom-right {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.wta-qp-bottom-right button {
+  background: none;
+  border: none;
+  color: #bbb;
+  cursor: pointer;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.wta-qp-bottom-right button:hover {
+  color: #666;
+  background: #f0f0f4;
+}
+
+.wta-qp-bottom-right button svg {
+  stroke: currentColor;
+  fill: none;
+}
+
+/* 复制成功状态 */
+.wta-qp-copy.copied {
+  color: #48a05a !important;
+  background: #eef8f0 !important;
+}
+
+/* ─── 设置侧边栏抽屉 ─── */
+.wta-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.25);
+  z-index: 2147483644;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.wta-drawer-overlay.visible {
+  opacity: 1;
+}
+
+.wta-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 340px;
+  height: 100vh;
+  background: #ffffff;
+  z-index: 2147483645;
+  box-shadow: -4px 0 24px rgba(0,0,0,0.08);
+  transform: translateX(100%);
+  transition: transform 0.25s ease;
+  display: flex;
+  flex-direction: column;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif;
+  overflow: hidden;
+}
+
+.wta-drawer.open {
+  transform: translateX(0);
+}
+
+.wta-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid #f0f0f4;
+  flex-shrink: 0;
+}
+
+.wta-drawer-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #222;
+}
+
+.wta-drawer-close {
+  background: none;
+  border: none;
+  font-size: 22px;
+  color: #999;
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.wta-drawer-close:hover {
+  background: #f0f0f4;
+  color: #555;
+}
+
+.wta-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+
+.wta-drawer-section {
+  padding: 6px 0;
+}
+
+.wta-drawer-section + .wta-drawer-section {
+  border-top: 1px solid #f5f5f8;
+}
+
+.wta-drawer-section-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: #999;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 10px 22px 6px;
+}
+
+.wta-drawer-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 22px;
+  transition: background 0.12s;
+}
+
+.wta-drawer-item.clickable {
+  cursor: pointer;
+}
+
+.wta-drawer-item.clickable:hover {
+  background: #f8f8fc;
+}
+
+.wta-drawer-item-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #f5f5ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.wta-drawer-item-icon svg {
+  width: 16px;
+  height: 16px;
+  stroke: #6c5ce7;
+  fill: none;
+}
+
+.wta-drawer-item-content {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.wta-drawer-item-content label {
+  font-size: 14px;
+  color: #333;
+  font-weight: 400;
+  cursor: inherit;
+}
+
+.wta-drawer-item-content select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: #f5f5f8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23999'/%3E%3C/svg%3E") no-repeat right 10px center;
+  border: 1px solid #e8e8ec;
+  border-radius: 8px;
+  padding: 6px 28px 6px 12px;
+  font-size: 13px;
+  color: #555;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s;
+  max-width: 160px;
+  font-family: inherit;
+}
+
+.wta-drawer-item-content select:focus {
+  border-color: #6c5ce7;
+}
+
+.wta-drawer-value {
+  font-size: 13px;
+  color: #999;
+}
+
+.wta-drawer-arrow {
+  font-size: 20px;
+  color: #ccc;
+  font-weight: 300;
+}
+
+/* Radio 选中指示器 */
+.wta-drawer-radio-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #d0d0d8;
+  display: inline-block;
+  position: relative;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+
+.wta-drawer-radio-dot.active {
+  border-color: #6c5ce7;
+}
+
+.wta-drawer-radio-dot.active::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #6c5ce7;
+}

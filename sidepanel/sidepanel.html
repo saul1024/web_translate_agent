@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Web Translate Agent</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <!-- 顶部标题栏 -->
+  <header class="sp-header">
+    <div class="sp-brand">
+      <svg class="sp-logo" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/>
+      </svg>
+      <span class="sp-title">Web Translate Agent</span>
+    </div>
+    <span class="sp-version">v0.1.0</span>
+  </header>
+
+  <main class="sp-main">
+    <!-- 快捷操作区 -->
+    <section class="sp-section sp-actions-grid">
+      <button id="immersiveBtn" class="sp-action-card">
+        <div class="sp-action-icon immersive">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18"/>
+          </svg>
+        </div>
+        <div class="sp-action-label">沉浸式翻译</div>
+        <div class="sp-action-status" id="immersiveStatus">点击启用</div>
+      </button>
+      <button id="quickTranslateBtn" class="sp-action-card">
+        <div class="sp-action-icon quick">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+          </svg>
+        </div>
+        <div class="sp-action-label">快捷翻译</div>
+        <div class="sp-action-status">输入文本</div>
+      </button>
+    </section>
+
+    <!-- 翻译设置区 -->
+    <section class="sp-section">
+      <h3 class="sp-section-title">翻译设置</h3>
+
+      <div class="sp-setting-row">
+        <label class="sp-label">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+          源语言
+        </label>
+        <select id="srcLang" class="sp-select">
+          <option value="auto">自动检测</option>
+          <option value="en">English</option>
+          <option value="zh-CN">中文</option>
+          <option value="ja">日本語</option>
+          <option value="ko">한국어</option>
+          <option value="fr">Français</option>
+          <option value="de">Deutsch</option>
+          <option value="es">Español</option>
+          <option value="ru">Русский</option>
+        </select>
+      </div>
+
+      <div class="sp-setting-row">
+        <label class="sp-label">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+          目标语言
+        </label>
+        <select id="tgtLang" class="sp-select">
+          <option value="zh-CN">中文</option>
+          <option value="en">English</option>
+          <option value="ja">日本語</option>
+          <option value="ko">한국어</option>
+          <option value="fr">Français</option>
+          <option value="de">Deutsch</option>
+          <option value="es">Español</option>
+          <option value="ru">Русский</option>
+        </select>
+      </div>
+
+      <div class="sp-setting-row">
+        <label class="sp-label">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+          翻译引擎
+        </label>
+        <select id="engineSelect" class="sp-select">
+          <option value="">加载中...</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- 翻译模式 -->
+    <section class="sp-section">
+      <h3 class="sp-section-title">翻译模式</h3>
+      <div class="sp-mode-group">
+        <label class="sp-mode-option" data-mode="bilingual">
+          <input type="radio" name="translationMode" value="bilingual" checked>
+          <div class="sp-mode-card">
+            <div class="sp-mode-name">双语对照</div>
+            <div class="sp-mode-desc">原文 + 译文</div>
+          </div>
+        </label>
+        <label class="sp-mode-option" data-mode="translation-only">
+          <input type="radio" name="translationMode" value="translation-only">
+          <div class="sp-mode-card">
+            <div class="sp-mode-name">仅显示译文</div>
+            <div class="sp-mode-desc">替换原文</div>
+          </div>
+        </label>
+      </div>
+    </section>
+
+    <!-- 功能开关 -->
+    <section class="sp-section">
+      <h3 class="sp-section-title">功能开关</h3>
+      <div class="sp-toggle-row">
+        <span>划词翻译</span>
+        <label class="sp-toggle">
+          <input type="checkbox" id="selectionToggle" checked>
+          <span class="sp-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="sp-toggle-row">
+        <span>浮动按钮</span>
+        <label class="sp-toggle">
+          <input type="checkbox" id="fabToggle" checked>
+          <span class="sp-toggle-slider"></span>
+        </label>
+      </div>
+    </section>
+
+    <!-- 快捷翻译面板 -->
+    <section class="sp-section sp-quick-panel" id="quickPanel" style="display:none;">
+      <h3 class="sp-section-title">快捷翻译</h3>
+      <textarea id="inputText" class="sp-textarea" placeholder="输入要翻译的文字..." rows="4"></textarea>
+      <div id="outputArea" class="sp-output" style="display:none;"></div>
+      <div class="sp-quick-actions">
+        <button id="translateBtn" class="sp-btn-primary">翻译</button>
+        <button id="copyBtn" class="sp-btn-secondary" style="display:none;">复制</button>
+      </div>
+    </section>
+
+    <!-- 底部链接 -->
+    <section class="sp-section sp-footer-links">
+      <button id="settingsBtn" class="sp-link-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        翻译引擎配置
+      </button>
+      <div class="sp-site-info" id="siteInfo"></div>
+    </section>
+  </main>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Web Translate Agent - 设置</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <h1>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/>
+        </svg>
+        Web Translate Agent
+      </h1>
+      <span class="version">v0.1.0</span>
+    </header>
+
+    <main class="app-main">
+      <!-- 语言设置 -->
+      <section class="card">
+        <h2>🌐 语言设置</h2>
+        <div class="form-row">
+          <label>源语言</label>
+          <select id="sourceLang">
+            <option value="auto">自动检测</option>
+            <option value="en">English</option>
+            <option value="zh-CN">简体中文</option>
+            <option value="zh-TW">繁體中文</option>
+            <option value="ja">日本語</option>
+            <option value="ko">한국어</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="es">Español</option>
+            <option value="pt">Português</option>
+            <option value="ru">Русский</option>
+            <option value="ar">العربية</option>
+            <option value="hi">हिन्दी</option>
+            <option value="vi">Tiếng Việt</option>
+            <option value="it">Italiano</option>
+            <option value="tr">Türkçe</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>目标语言</label>
+          <select id="targetLang">
+            <option value="zh-CN">简体中文</option>
+            <option value="zh-TW">繁體中文</option>
+            <option value="en">English</option>
+            <option value="ja">日本語</option>
+            <option value="ko">한국어</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="es">Español</option>
+            <option value="pt">Português</option>
+            <option value="ru">Русский</option>
+            <option value="ar">العربية</option>
+            <option value="hi">हिन्दी</option>
+            <option value="vi">Tiếng Việt</option>
+            <option value="it">Italiano</option>
+            <option value="tr">Türkçe</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- 默认引擎设置 -->
+      <section class="card">
+        <h2>⚡ 默认翻译引擎</h2>
+        <div class="form-row">
+          <label>默认引擎</label>
+          <select id="defaultEngine"></select>
+        </div>
+      </section>
+
+      <!-- 翻译引擎管理 -->
+      <section class="card">
+        <div class="card-header">
+          <h2>🔧 翻译引擎管理</h2>
+          <button id="addEngineBtn" class="btn-primary btn-sm">+ 添加引擎</button>
+        </div>
+
+        <!-- 内置引擎 -->
+        <div class="engine-section">
+          <h3 class="section-label">内置引擎（免费）</h3>
+          <div class="engine-item built-in">
+            <div class="engine-info">
+              <span class="engine-name">Google 翻译</span>
+              <span class="engine-badge free">免费</span>
+            </div>
+            <span class="engine-status ok">可用</span>
+          </div>
+          <div class="engine-item built-in">
+            <div class="engine-info">
+              <span class="engine-name">Microsoft 翻译</span>
+              <span class="engine-badge free">免费</span>
+            </div>
+            <span class="engine-status ok">可用</span>
+          </div>
+        </div>
+
+        <!-- 自定义引擎列表 -->
+        <div class="engine-section">
+          <h3 class="section-label">自定义引擎</h3>
+          <div id="customEngineList">
+            <div class="empty-state">暂无自定义引擎，点击上方按钮添加</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 保存状态提示 -->
+    <div id="saveToast" class="toast hidden">✅ 设置已保存</div>
+  </div>
+
+  <!-- 添加/编辑引擎弹窗 -->
+  <div id="engineModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modalTitle">添加翻译引擎</h2>
+        <button class="modal-close" id="modalCloseBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <label>引擎类型 <span class="required">*</span></label>
+          <select id="engineType">
+            <option value="openai-compatible">OpenAI 兼容（OpenAI / DeepSeek / 通义千问 / Azure 等）</option>
+            <option value="gemini">Google Gemini</option>
+            <option value="anthropic">Anthropic Claude</option>
+
+          </select>
+        </div>
+        <div class="form-row">
+          <label>引擎名称 <span class="required">*</span></label>
+          <input type="text" id="engineName" placeholder="例如: DeepSeek V3">
+        </div>
+        <div class="form-row" id="endpointRow">
+          <label>
+            API Endpoint
+            <span class="hint" id="endpointHint"></span>
+          </label>
+          <input type="url" id="engineEndpoint" placeholder="https://api.openai.com/v1/chat/completions">
+        </div>
+        <div class="form-row">
+          <label>API Key <span class="required">*</span></label>
+          <div class="input-with-toggle">
+            <input type="password" id="engineApiKey" placeholder="sk-...">
+            <button type="button" class="toggle-visibility" id="toggleKeyBtn">👁</button>
+          </div>
+        </div>
+        <div class="form-row" id="modelRow">
+          <label>模型名称</label>
+          <input type="text" id="engineModel" placeholder="例如: gpt-4o-mini">
+        </div>
+
+        <!-- 预设模板 -->
+        <div class="form-row" id="presetRow">
+          <label>快速填充预设</label>
+          <div class="preset-btns">
+            <button class="preset-btn" data-preset="openai">OpenAI</button>
+            <button class="preset-btn" data-preset="deepseek">DeepSeek</button>
+            <button class="preset-btn" data-preset="qwen">通义千问</button>
+            <button class="preset-btn" data-preset="siliconflow">SiliconFlow</button>
+            <button class="preset-btn" data-preset="gemini">Gemini</button>
+            <button class="preset-btn" data-preset="claude">Claude</button>
+
+          </div>
+        </div>
+
+        <!-- 测试连接 -->
+        <div class="form-row">
+          <button id="testBtn" class="btn-secondary">🧪 测试连接</button>
+          <span id="testResult" class="test-result"></span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="cancelBtn" class="btn-ghost">取消</button>
+        <button id="saveEngineBtn" class="btn-primary">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>
