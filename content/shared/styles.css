@@ -25,6 +25,62 @@
   display: inline;
 }
 
+/* ─── 骨架屏加载效果（对齐 Trancy loading 蒙层）─── */
+@keyframes wta-skeleton-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.wta-skeleton {
+  display: block;
+  margin-top: 4px;
+}
+
+.wta-skeleton-line {
+  display: block;
+  height: 0.9em;
+  margin: 5px 0;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #e0e0e0 25%, #efefef 50%, #e0e0e0 75%);
+  background-size: 200% 100%;
+  animation: wta-skeleton-shimmer 1.5s infinite ease-in-out;
+}
+
+/* 深色背景页面自适应 */
+@media (prefers-color-scheme: dark) {
+  .wta-skeleton-line {
+    background: linear-gradient(90deg, #333 25%, #444 50%, #333 75%);
+    background-size: 200% 100%;
+  }
+}
+
+/* 仅译文模式下的骨架屏 */
+.wta-trans.wta-loading {
+  color: transparent !important;
+  position: relative;
+  display: inline-block;
+}
+
+.wta-trans.wta-loading::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #e0e0e0 25%, #efefef 50%, #e0e0e0 75%);
+  background-size: 200% 100%;
+  animation: wta-skeleton-shimmer 1.5s infinite ease-in-out;
+}
+
+@media (prefers-color-scheme: dark) {
+  .wta-trans.wta-loading::after {
+    background: linear-gradient(90deg, #333 25%, #444 50%, #333 75%);
+    background-size: 200% 100%;
+  }
+}
+
 /* ─── 划词翻译弹窗 ─── */
 .wta-selection-popup {
   position: fixed;

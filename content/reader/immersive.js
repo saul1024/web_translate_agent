@@ -42,18 +42,17 @@
     '#omni-extension', '.omni-item',
   ];
 
-  // 导航区域排除（仅双语模式使用，仅译文模式不排除这些区域）
+  // 导航区域排除（双语模式下不在这些元素上插入译文，但仍遍历其子元素）
   const NAV_SELECTORS = ['nav', 'footer', 'header'];
 
   // 双语模式完整排除列表
   const EXCLUDE_SELECTORS = [...EXCLUDE_SELECTORS_BASE, ...NAV_SELECTORS];
 
-  // 翻译的目标标签（块级元素）
+  // 翻译的目标标签（只包含纯文本块级元素，不包含容器元素）
   const BLOCK_TAGS = new Set([
     'P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
     'LI', 'TD', 'TH', 'DD', 'DT',
     'BLOCKQUOTE', 'FIGCAPTION', 'SUMMARY',
-    'DIV', 'SECTION', 'ARTICLE',
   ]);
 
   // ─── 状态 ──────────────────────────────────────────
@@ -586,8 +585,8 @@
 
   // ─── 移除翻译 ──────────────────────────────────────────
   function removeTranslations() {
-    // 移除双语模式的译文 span
-    document.querySelectorAll(`.${WTA_CLASS}`).forEach(el => el.remove());
+    // 移除双语模式的译文 span 和骨架屏
+    document.querySelectorAll(`.${WTA_CLASS}, .wta-skeleton`).forEach(el => el.remove());
     document.querySelectorAll(`[${WTA_ATTR}]`).forEach(el => {
       el.removeAttribute(WTA_ATTR);
       el.classList.remove(WTA_WRAPPER);
@@ -652,25 +651,53 @@
     return 8; // LLM 引擎：8段/批，配合并发5
   }
 
+  /**
+   * 创建骨架屏占位（对齐 Trancy 的 loading 蒙层效果）
+   * 根据原文长度生成数行灰色条纹
+   */
+  function createSkeleton(text) {
+    const skeleton = document.createElement('span');
+    skeleton.className = 'wta-skeleton';
+    // 估算行数：中文约 20 字/行，英文约 60 字符/行
+    const avgCharsPerLine = /[\u4e00-\u9fa5]/.test(text) ? 20 : 60;
+    const lineCount = Math.max(1, Math.min(6, Math.ceil(text.length / avgCharsPerLine)));
+    const widths = [100, 95, 90, 85, 75, 60]; // 每行宽度逐渐变短
+    for (let i = 0; i < lineCount; i++) {
+      const line = document.createElement('span');
+      line.className = 'wta-skeleton-line';
+      line.style.width = (widths[i] || 70) + '%';
+      skeleton.appendChild(line);
+    }
+    return skeleton;
+  }
+
   // ─── 双语对照翻译 ──────────────────────────────────────
   async function startDualTranslation() {
     const paragraphs = collectParagraphs();
     console.log(`[WTA] [dual] Found ${paragraphs.length} paragraphs`);
     if (paragraphs.length === 0) return;
 
-    // 引擎分级批次大小（参照 Trancy：内置引擎大批次，LLM 引擎小批次）
     const batchSize = await getEngineBatchSize();
-    // LLM 引擎限制并发数，防止 API 限流
     const maxConcurrent = batchSize <= 8 ? 5 : 10;
 
-    // 构建所有批次
     const batches = [];
     for (let i = 0; i < paragraphs.length; i += batchSize) {
       batches.push(paragraphs.slice(i, i + batchSize));
     }
     console.log(`[WTA] [dual] ${batches.length} batches (size=${batchSize}, concurrency=${maxConcurrent})`);
 
-    // 并发控制：最多同时发 maxConcurrent 个请求
+    // 先为所有段落插入骨架屏占位
+    const skeletonMap = new Map();
+    paragraphs.forEach(para => {
+      if (para.element.hasAttribute(WTA_ATTR)) return;
+      const skeleton = createSkeleton(para.text);
+      para.element.setAttribute(WTA_ATTR, 'loading');
+      para.element.classList.add(WTA_WRAPPER);
+      para.element.appendChild(skeleton);
+      skeletonMap.set(para.element, skeleton);
+    });
+
+    // 并发翻译，完成后替换骨架屏为译文
     let idx = 0;
     async function processNext() {
       while (idx < batches.length && isActive) {
@@ -681,23 +708,46 @@
           const results = await Messenger.translate(texts);
           if (!results || !Array.isArray(results)) {
             console.warn(`[WTA] Batch ${batchIdx} returned invalid results:`, results);
+            // 移除骨架屏
+            batch.forEach(para => {
+              const sk = skeletonMap.get(para.element);
+              if (sk) sk.remove();
+              para.element.removeAttribute(WTA_ATTR);
+              para.element.classList.remove(WTA_WRAPPER);
+            });
             continue;
           }
           let translated = 0;
           batch.forEach((para, i) => {
+            const sk = skeletonMap.get(para.element);
             if (results[i] && results[i].message === 'ok' && results[i].translation) {
-              insertTranslation(para.element, results[i].translation);
+              // 替换骨架屏为真实译文
+              const translationEl = document.createElement('span');
+              translationEl.className = WTA_CLASS;
+              translationEl.textContent = results[i].translation;
+              if (sk) sk.replaceWith(translationEl);
+              para.element.setAttribute(WTA_ATTR, 'true');
               translated++;
+            } else {
+              // 翻译失败，移除骨架屏
+              if (sk) sk.remove();
+              para.element.removeAttribute(WTA_ATTR);
+              para.element.classList.remove(WTA_WRAPPER);
             }
           });
           console.log(`[WTA] Batch ${batchIdx}/${batches.length}: ${translated}/${texts.length} translated`);
         } catch (e) {
           console.error(`[WTA] Batch ${batchIdx} error:`, e);
+          batch.forEach(para => {
+            const sk = skeletonMap.get(para.element);
+            if (sk) sk.remove();
+            para.element.removeAttribute(WTA_ATTR);
+            para.element.classList.remove(WTA_WRAPPER);
+          });
         }
       }
     }
 
-    // 启动 maxConcurrent 个并发 worker
     const workers = [];
     for (let i = 0; i < Math.min(maxConcurrent, batches.length); i++) {
       workers.push(processNext());
@@ -707,23 +757,22 @@
 
   // ─── 仅译文翻译（参照 Trancy replaceTextNodes + translateTranslation）──
   async function startTranslationOnly() {
-    // 1. 收集所有需要翻译的文本节点，创建 wta-trans 占位
     const transElements = collectAndReplaceTextNodes();
     console.log(`[WTA] [translation-only] Found ${transElements.length} text segments`);
     if (transElements.length === 0) return;
 
-    // 引擎分级批次大小
     const batchSize = await getEngineBatchSize();
     const maxConcurrent = batchSize <= 8 ? 5 : 10;
 
-    // 构建所有批次
     const batches = [];
     for (let i = 0; i < transElements.length; i += batchSize) {
       batches.push(transElements.slice(i, i + batchSize));
     }
     console.log(`[WTA] [translation-only] ${batches.length} batches (size=${batchSize}, concurrency=${maxConcurrent})`);
 
-    // 2. 并发控制
+    // 先为所有元素添加 loading 骨架屏效果
+    transElements.forEach(el => el.classList.add('wta-loading'));
+
     let idx = 0;
     async function processNext() {
       while (idx < batches.length && isActive) {
@@ -734,10 +783,14 @@
           const results = await Messenger.translate(texts);
           if (!results || !Array.isArray(results)) {
             console.warn(`[WTA] Batch ${batchIdx} returned invalid results:`, results);
-            batch.forEach(el => { el.textContent = el.getAttribute('data-wta-origin'); });
+            batch.forEach(el => {
+              el.classList.remove('wta-loading');
+              el.textContent = el.getAttribute('data-wta-origin');
+            });
             continue;
           }
           batch.forEach((el, i) => {
+            el.classList.remove('wta-loading');
             if (results[i] && results[i].message === 'ok' && results[i].translation) {
               el.textContent = results[i].translation;
               el.setAttribute('data-wta-done', 'true');
@@ -749,6 +802,7 @@
         } catch (e) {
           console.error(`[WTA] Batch ${batchIdx} error:`, e);
           batch.forEach(el => {
+            el.classList.remove('wta-loading');
             if (!el.getAttribute('data-wta-done')) {
               el.textContent = el.getAttribute('data-wta-origin');
             }
@@ -835,11 +889,13 @@
         acceptNode(node) {
           // 已翻译的跳过
           if (node.hasAttribute(WTA_ATTR)) return NodeFilter.FILTER_REJECT;
-          // 匹配排除选择器的跳过（包括子节点）
-          if (node.matches && node.matches(excludeSelector)) return NodeFilter.FILTER_REJECT;
+          // 匹配基础排除选择器的跳过（包括子节点）
+          if (node.matches && node.matches(EXCLUDE_SELECTORS_BASE.join(','))) return NodeFilter.FILTER_REJECT;
+          // nav/header/footer：跳过元素自身但继续遍历子元素
+          if (node.matches && node.matches(NAV_SELECTORS.join(','))) return NodeFilter.FILTER_SKIP;
           // 不可见的跳过
           if (node.offsetHeight === 0 && node.offsetWidth === 0) return NodeFilter.FILTER_REJECT;
-          // 块级元素接受
+          // 块级文本元素接受
           if (BLOCK_TAGS.has(node.tagName)) return NodeFilter.FILTER_ACCEPT;
           // 其他元素跳过自身但继续遍历子节点
           return NodeFilter.FILTER_SKIP;

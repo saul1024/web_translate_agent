@@ -1,16 +1,9 @@
 /**
  * Google Gemini 翻译引擎
- * 对齐 Trancy prompt 风格 + %% 分隔符
+ * 提示词对齐 Trancy 官方实现
  */
 import { TranslationEngine } from './base.js';
-
-const LANG_NAMES = {
-  'zh-CN': '简体中文', 'zh-TW': '繁體中文', 'en': 'English',
-  'ja': '日本語', 'ko': '한국어', 'fr': 'Français',
-  'de': 'Deutsch', 'es': 'Español', 'ru': 'Русский',
-};
-
-const ZH_SYSTEM = '你是一个专业的简体中文母语译者，将文本流畅地翻译为简体中文。遵循以下规则：\n1. 仅输出译文内容，禁止解释或添加任何额外内容\n2. 返回的译文必须和原文保持完全相同的段落数量和格式\n3. 如果文本包含HTML标签，翻译后保持标签位置正确\n4. 对于无需翻译的内容（如专有名词、代码等），请保留原文\n5. 多段文本以 %% 分隔，翻译后保持 %% 分隔符';
+import { getPromptsForLang } from './prompts.js';
 
 export class GeminiEngine extends TranslationEngine {
   constructor(config = {}) {
@@ -24,16 +17,16 @@ export class GeminiEngine extends TranslationEngine {
       return texts.map(() => ({ message: 'API Key not configured', translation: '' }));
     }
 
+    const prompts = getPromptsForLang(to);
+    const isMultiple = texts.length > 1;
     const joinedText = texts.join('\n\n%%\n\n');
-    const langName = LANG_NAMES[to] || to;
-    const isZh = to === 'zh-CN' || to === 'zh';
+
+    const systemText = isMultiple ? prompts.multipleSystemPrompt : prompts.systemPrompt;
+    const userText = isMultiple
+      ? prompts.multiplePrompt.replace('{{text}}', joinedText)
+      : prompts.prompt.replace('{{text}}', joinedText);
+
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent`;
-
-    const systemText = isZh
-      ? ZH_SYSTEM
-      : `You are a professional ${langName} native translator who fluently translates text into ${langName}. Follow these rules:\n1. Output only the translated content, without explanations\n2. Maintain the same number of paragraphs and format as the original\n3. If the text contains HTML tags, maintain correct tag placement\n4. For content that should not be translated (proper nouns, code), keep original\n5. Multiple texts are separated by %%, keep the %% separator after translation`;
-
-    const userText = joinedText;
 
     try {
       const response = await this.fetchWithTimeout(url, {
@@ -57,7 +50,11 @@ export class GeminiEngine extends TranslationEngine {
 
       const data = await response.json();
       const content = data.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || '';
-      const translations = content.split(/\n?\s*%%\s*\n?/);
+      let translations = content.split('\n\n%%\n\n');
+
+      if (translations.length !== texts.length) {
+        translations = content.split(/\n?\s*%%\s*\n?/);
+      }
 
       return texts.map((_, i) => ({
         message: 'ok',
