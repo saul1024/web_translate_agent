@@ -154,6 +154,52 @@ function setCachedTranslation(text, engineId, to, result) {
   translationCache.set(getCacheKey(text, engineId, to), { result, time: Date.now() });
 }
 
+/**
+ * 长文本拆分（对齐 Trancy edreader-main.js:53747-53766）
+ * 超过 maxLen 字符的文本按句子边界拆分
+ */
+function splitLongText(text, maxLen = 1200) {
+  if (text.length <= maxLen) return [text];
+
+  const totalLen = text.length;
+  const numChunks = Math.ceil(totalLen / maxLen);
+  // 如果尾部太短（<30%），调整块大小使分布更均匀
+  const chunkSize = (totalLen % maxLen || maxLen) < 0.3 * maxLen || (totalLen > maxLen && totalLen <= 1.3 * maxLen)
+    ? Math.ceil(totalLen / numChunks)
+    : maxLen;
+
+  const chunks = [];
+  let current = '';
+  // 按句子边界拆分
+  const parts = text.split(/([。！？.!?\n]+)/);
+
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i];
+    if (current.length + part.length > chunkSize) {
+      if (current) {
+        chunks.push(current.trim());
+        current = '';
+      }
+      // 单个 part 就超长，强制按字符截断
+      if (part.length > maxLen) {
+        let remaining = part;
+        while (remaining.length > maxLen) {
+          chunks.push(remaining.substring(0, maxLen));
+          remaining = remaining.substring(maxLen);
+        }
+        if (remaining) current = remaining;
+      } else {
+        current = part;
+      }
+    } else {
+      current += part;
+    }
+  }
+  if (current) chunks.push(current.trim());
+
+  return chunks.filter(c => c.length > 0);
+}
+
 async function handleTranslate({ texts, from, to, engineId }) {
   const settings = await loadSettings();
   const engines = await loadEngines();
@@ -193,14 +239,42 @@ async function handleTranslate({ texts, from, to, engineId }) {
     return results;
   }
 
-  console.log(`[Translate] engine=${engineConfig.name}, texts=${texts.length} (${uncachedTexts.length} new, ${texts.length - uncachedTexts.length} cached), ${sl}→${tl}`);
-  const apiResults = await engine.translate(uncachedTexts, sl, tl);
+  // 长文本拆分：记录每段原文对应的拆分块范围
+  const splitMap = []; // { start, end } 每个原文对应 flatTexts 的起止索引
+  const flatTexts = [];
+  let splitCount = 0;
+
+  for (const text of uncachedTexts) {
+    const chunks = splitLongText(text, 1200);
+    splitMap.push({ start: flatTexts.length, end: flatTexts.length + chunks.length });
+    flatTexts.push(...chunks);
+    if (chunks.length > 1) splitCount++;
+  }
+
+  if (splitCount > 0) {
+    console.log(`[Translate] engine=${engineConfig.name}, texts=${texts.length} (${uncachedTexts.length} new, ${splitCount} split into ${flatTexts.length} chunks), ${sl}→${tl}`);
+  } else {
+    console.log(`[Translate] engine=${engineConfig.name}, texts=${texts.length} (${uncachedTexts.length} new, ${texts.length - uncachedTexts.length} cached), ${sl}→${tl}`);
+  }
+
+  const apiResults = await engine.translate(flatTexts, sl, tl);
+
+  // 合并拆分的结果：将多个 chunk 的译文拼接回一段
+  const mergedResults = splitMap.map(({ start, end }) => {
+    const chunkResults = apiResults.slice(start, end);
+    const hasError = chunkResults.find(r => r.message !== 'ok');
+    if (hasError) return hasError;
+    return {
+      message: 'ok',
+      translation: chunkResults.map(r => r.translation).join('')
+    };
+  });
 
   // 回填结果并缓存
   uncachedIndices.forEach((origIdx, j) => {
-    results[origIdx] = apiResults[j];
-    if (apiResults[j] && apiResults[j].message === 'ok') {
-      setCachedTranslation(texts[origIdx], targetEngineId, tl, apiResults[j]);
+    results[origIdx] = mergedResults[j];
+    if (mergedResults[j] && mergedResults[j].message === 'ok') {
+      setCachedTranslation(texts[origIdx], targetEngineId, tl, mergedResults[j]);
     }
   });
 

@@ -9,37 +9,43 @@ const PRESETS = {
     type: 'openai-compatible',
     name: 'OpenAI',
     endpoint: 'https://api.openai.com/v1/chat/completions',
-    model: 'gpt-4o-mini'
+    model: 'gpt-6-luna'
   },
   deepseek: {
     type: 'openai-compatible',
     name: 'DeepSeek',
     endpoint: 'https://api.deepseek.com/chat/completions',
-    model: 'deepseek-chat'
+    model: 'deepseek-flash'
   },
   qwen: {
     type: 'openai-compatible',
-    name: '通义千问 Qwen-MT',
+    name: '通义千问 Qwen',
     endpoint: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
-    model: 'qwen-mt-turbo'
+    model: 'qwen3.8-flash'
   },
   siliconflow: {
     type: 'openai-compatible',
     name: 'SiliconFlow',
     endpoint: 'https://api.siliconflow.cn/v1/chat/completions',
-    model: 'deepseek-ai/DeepSeek-V3'
+    model: 'deepseek-ai/DeepSeek-V4.1-Flash'
+  },
+  zenmux: {
+    type: 'openai-compatible',
+    name: 'ZenMux',
+    endpoint: 'https://zenmux.ai/api/v1/chat/completions',
+    model: 'google/gemini-3.5-flash-lite'
   },
   gemini: {
     type: 'gemini',
     name: 'Google Gemini',
     endpoint: '',
-    model: 'gemini-2.0-flash'
+    model: 'gemini-3.5-flash-lite'
   },
   claude: {
     type: 'anthropic',
     name: 'Anthropic Claude',
     endpoint: 'https://api.anthropic.com/v1/messages',
-    model: 'claude-sonnet-4-20250514'
+    model: 'claude-haiku-5-5'
   },
 
 };

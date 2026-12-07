@@ -15,7 +15,7 @@ export class OpenAICompatibleEngine extends TranslationEngine {
     });
     this.endpoint = this._normalizeEndpoint(config.endpoint || 'https://api.openai.com/v1/chat/completions');
     this.apiKey = config.apiKey || '';
-    this.model = config.model || 'gpt-4o-mini';
+    this.model = config.model || 'gpt-6-luna';
     this.maxTokens = config.maxTokens || 4000;
     this.temperature = config.temperature || 0.1;
     this.customSystemPrompt = config.systemPrompt || '';
@@ -40,14 +40,28 @@ export class OpenAICompatibleEngine extends TranslationEngine {
     const model = this.model.toLowerCase();
     const params = {};
 
-    if (model.startsWith('gpt-5') || model.startsWith('o1') || model.startsWith('o3') || model.startsWith('o4')) {
-      params.reasoning_effort = 'low';
+    if (/^(gpt-[56]|o[134])/.test(model)) {
+      params.reasoning_effort = model.startsWith('gpt-6-luna') ? 'none' : 'low';
+      // 推理模型不支持 temperature / max_tokens（undefined 字段不会被序列化）
+      params.temperature = undefined;
+      params.max_tokens = undefined;
+      params.max_completion_tokens = this.maxTokens;
     }
     if (model.includes('qwen3') || model.includes('qwq')) {
       params.enable_thinking = false;
     }
-    if (model.includes('glm')) {
+    if (this.endpoint.includes('siliconflow') && model.includes('deepseek-v4')) {
+      params.enable_thinking = false;
+    }
+    if (model.includes('glm') || this.endpoint.includes('api.deepseek.com')) {
       params.thinking = { type: 'disabled' };
+    }
+    if (this.endpoint.includes('zenmux.ai') && /^(deepseek\/|openai\/gpt-6-luna)/.test(model)) {
+      // 实测 reasoning.enabled=false 对 gpt-6-luna 无效，reasoning_effort=none 对两者都有效
+      params.reasoning_effort = 'none';
+      params.temperature = undefined;
+      params.max_tokens = undefined;
+      params.max_completion_tokens = this.maxTokens;
     }
     if (this.endpoint.includes('openrouter.ai')) {
       params.reasoning = { effort: 'low', exclude: true };

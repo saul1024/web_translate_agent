@@ -9,7 +9,7 @@ export class AnthropicEngine extends TranslationEngine {
   constructor(config = {}) {
     super({ type: 'anthropic', ...config });
     this.apiKey = config.apiKey || '';
-    this.model = config.model || 'claude-sonnet-4-20250514';
+    this.model = config.model || 'claude-haiku-5-5';
     this.endpoint = this._normalizeEndpoint(config.endpoint || 'https://api.anthropic.com/v1/messages');
   }
 
@@ -48,7 +48,8 @@ export class AnthropicEngine extends TranslationEngine {
         body: JSON.stringify({
           model: this.model,
           max_tokens: 4000,
-          temperature: 0.1,
+          // Claude 5 系列默认开启思考，翻译用低强度以降低延迟（旧模型不支持该参数）
+          ...(/claude-[a-z]+-5/.test(this.model) && { output_config: { effort: 'low' } }),
           system: systemText,
           messages: [{
             role: 'user',

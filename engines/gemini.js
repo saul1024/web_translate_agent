@@ -9,7 +9,7 @@ export class GeminiEngine extends TranslationEngine {
   constructor(config = {}) {
     super({ type: 'gemini', ...config });
     this.apiKey = config.apiKey || '';
-    this.model = config.model || 'gemini-2.0-flash';
+    this.model = config.model || 'gemini-3.5-flash-lite';
   }
 
   async translate(texts, from, to) {
